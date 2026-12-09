@@ -1,0 +1,54 @@
+# Elasticsearch 9.5.7 实战学习笔记
+
+> Java 后端工程师从零系统掌握现代 **Elasticsearch 9.5.7**（结合 Linux 生产运维、ES|QL、向量检索 BBQ/DiskBBQ、混合检索 RRF 与官方 Java 客户端实战）。
+
+## 实验环境
+
+- **宿主机**：Windows
+- **实验机**：Anolis 8（RHEL 8 兼容系）
+- **部署方式**：`tar.gz`（`es` 用户，目录 `/opt/elasticsearch-9.5.7`）
+- **核心组件**：Elasticsearch `9.5.7`（Basic 免费版）+ Kibana `9.5.7` + `analysis-ik` `9.5.7`
+
+---
+
+## 课程总大纲与当前进度
+
+- **第一阶段：初识现代 ES 与实验环境搭建**（[笔记](notes/stage1-basics-and-setup.md)）
+  - [x] 第 1 课：Elasticsearch 核心概念、倒排/正排结构与 9.x 时代变化
+  - [x] 第 2 课：Anolis 8 本地 ES 9.5.7 & Kibana 环境体检、核心目录、JVM 与安全配置
+  - [x] 第 3 课：文档 CRUD、乐观锁、Bulk 批量操作与近实时（NRT）写入原理
+- **第二阶段：数据建模、分词与生命周期**（[笔记](notes/stage2-modeling-and-lifecycle.md)）
+  - [x] 第 4 课：Mapping 映射设计与常见踩坑（`text`/`keyword`、`nested`、`scaled_float` 等）
+  - [x] 第 5 课：Analyzer 分词器原理、IK 中文分词与 `_synonyms` 热更新实战
+  - [x] 第 6 课：Alias 别名零停机迁移、`Index Template`、`Data Stream` 与现代生命周期管理
+  - [x] **期中复盘与大测验（第 1–6 课）**：成绩 **56.5 / 60（约 94 分）**
+- **第三阶段：经典检索与聚合分析**（[笔记](notes/stage3-search-and-aggregations.md)）
+  - [x] 第 7 课：Query DSL 核心检索（`bool`/`must`/`filter`）与深分页正解（`search_after` + `PIT`）
+  - [x] 第 8 课：相关性算分 BM25、`function_score` 加权、`highlight` 高亮与自动补全选型
+  - [x] 第 9 课：Aggregations 多维聚合分析（`stats`/`terms`/`date_histogram` 与架构选型边界）
+- **第四阶段：ES 9.x 前沿核心**（[笔记](notes/stage4-es9-esql-and-vector.md)）
+  - [x] 第 10 课：新一代管道查询语言 **ES|QL**（语法全景速查、`LOOKUP JOIN` 实时关联、`params` 防注入）
+  - [x] **阶段综合大测验（第 1–10 课）**：成绩 **94.5 / 100**（[测验复盘](exams/exam-lessons-1-to-10.md)）
+  - [x] 第 11 课：向量检索与 **BBQ（Better Binary Quantization）** / DiskBBQ、`similarity` 阈值调优
+  - [x] 第 12 课：`semantic_text` 端到端语义搜索与混合检索（BM25 + 向量 + RRF）
+- **第五阶段：Java 客户端实战、分布式架构与运维**（[笔记](notes/stage5-java-client-and-ops.md)）
+  - [x] 第 13 课（上）：Java 官方客户端 `co.elastic.clients:elasticsearch-java:9.5.7`（`Rest5Client`、`ObjectsEsqlAdapter` 与代码优雅拆解）
+  - [ ] **第 13 课（下）：分布式读写路由原理与分片容量规划铁律** ⬅️ **当前断点**
+  - [ ] 第 14 课：Snapshot 快照备份、Red/Yellow 排障、慢查询诊断与容器化迁移（Docker）
+- **第六阶段：综合毕业实战（三选一，待解锁）**
+  - [ ] 方向 A：电商多维搜索与智能推荐系统 / 方向 B：日志与安全可观测平台 / 方向 C：AI 知识库 RAG 检索引擎
+
+---
+
+## 仓库目录导航
+
+| 路径 | 说明 |
+| :--- | :--- |
+| [elasticsearch-9.5.7-course-notes.md](elasticsearch-9.5.7-course-notes.md) | **全量合并版学习手册（第 1–13 课上）**，包含完整笔记、排错记录与新对话续课提示词 |
+| [notes/stage1-basics-and-setup.md](notes/stage1-basics-and-setup.md) | 第一阶段结构化笔记（第 1–3 课） |
+| [notes/stage2-modeling-and-lifecycle.md](notes/stage2-modeling-and-lifecycle.md) | 第二阶段结构化笔记（第 4–6 课） |
+| [notes/stage3-search-and-aggregations.md](notes/stage3-search-and-aggregations.md) | 第三阶段结构化笔记（第 7–9 课） |
+| [notes/stage4-es9-esql-and-vector.md](notes/stage4-es9-esql-and-vector.md) | 第四阶段结构化笔记（第 10–12 课 + ES|QL 全景速查） |
+| [notes/stage5-java-client-and-ops.md](notes/stage5-java-client-and-ops.md) | 第五阶段结构化笔记（第 13 课上，持续更新中） |
+| [exams/exam-lessons-1-to-10.md](exams/exam-lessons-1-to-10.md) | 第 1–10 课综合大测验完整原题、94.5 分逐题批改与最佳实践参考 |
+| [transcripts/session-2026-12-07-lessons-9-to-13.md](transcripts/session-2026-12-07-lessons-9-to-13.md) | 本次远程续课（第 9 课重学 → 第 13 课上）完整对话问答流水存档 |
