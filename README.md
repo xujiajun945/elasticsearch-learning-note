@@ -37,10 +37,12 @@
   - [x] **极客书城期末综合大测试（100 分实操）**：成绩 **86 / 100**（[测验复盘](exams/exam-geek-bookstore-100.md)）
 - **第五阶段：Java 客户端实战、分布式架构与运维**（[笔记](notes/stage5-java-client-and-ops.md)）
   - [x] 第 13 课（上）：Java 官方客户端 `co.elastic.clients:elasticsearch-java:9.5.7`（`Rest5Client`、`ObjectsEsqlAdapter` 与代码优雅拆解）
-  - [x] 第 13 课（下）：分布式读写路由原理（`hash(_routing) % N`、`Query Then Fetch`）与生产分片容量规划铁律（待完成随堂小测） ⬅️ **当前断点**
-  - [ ] 第 14 课：Snapshot 快照备份、Red/Yellow 排障、慢查询诊断与容器化迁移（Docker）
-- **第六阶段：综合毕业实战（三选一，待解锁）**
-  - [ ] 方向 A：电商多维搜索与智能推荐系统 / 方向 B：日志与安全可观测平台 / 方向 C：AI 知识库 RAG 检索引擎
+  - [x] 第 13 课（下）：分布式读写路由原理（`hash(_routing) % N`、`Query Then Fetch`）与生产分片容量规划铁律
+  - [x] 第 14 课：Snapshot 快照容灾、Red/Yellow 排障、慢查询诊断（Slow Log / `profile` / `hot_threads`）与 Docker 容器化
+  - [x] **架构压轴课**：Java 铁三角（MySQL + Valkey/Redis + ES）边界划分、同步治理、动静分离与高可用（Raft 防脑裂 / 冷热分层）
+- **第六阶段：生产级实战工程**
+  - [x] **实战一（Option A）**：[projects/mysql-es-sync-lab](projects/mysql-es-sync-lab/README.md) —— Spring Boot 4 + Java 21 + MySQL 8.4（Outbox）+ RocketMQ 5.5.1 + Valkey 9.1.2 + ES 9.5.7（`VersionType.External` 乐观锁 + 全量游标 + 24h 对账 + `MGET` 动静拼装）
+  - [ ] **实战一进阶（Option B）**：Anolis 8 部署 Canal 监听 MySQL 8.4 Binlog 零侵入同步 ⬅️ **下一站**
 
 ---
 
@@ -48,14 +50,15 @@
 
 | 路径 | 说明 |
 | :--- | :--- |
-| [elasticsearch-9.5.7-course-notes.md](elasticsearch-9.5.7-course-notes.md) | **全量合并版学习手册（第 1–13 课全 + Mustache/Painless 专题）**，一键查阅与续课 |
+| [elasticsearch-9.5.7-course-notes.md](elasticsearch-9.5.7-course-notes.md) | **全量合并版学习手册**，一键查阅与续课 |
+| [projects/mysql-es-sync-lab/](projects/mysql-es-sync-lab/README.md) | **Spring Boot 4 + Java 21 生产级铁三角同步实战工程**（MySQL 8.4 + RocketMQ 5.5 + Valkey 9.1 + ES 9.5.7） |
 | [notes/stage1-basics-and-setup.md](notes/stage1-basics-and-setup.md) | 第一阶段结构化笔记（第 1–3 课） |
 | [notes/stage2-modeling-and-lifecycle.md](notes/stage2-modeling-and-lifecycle.md) | 第二阶段结构化笔记（第 4–6 课，含 `_reindex` 踩坑铁律） |
 | [notes/stage3-search-and-aggregations.md](notes/stage3-search-and-aggregations.md) | 第三阶段结构化笔记（第 7–9 课 + `nested`/`PIT`/`function_score`/`post_filter` 专题强化） |
 | [notes/stage4-es9-esql-and-vector.md](notes/stage4-es9-esql-and-vector.md) | 第四阶段结构化笔记（第 10–12 课 + ES|QL 全景速查） |
 | [notes/special-search-template-and-painless.md](notes/special-search-template-and-painless.md) | 专题精讲：Search Template（Mustache 模板）、Painless 速记与 ES SQL |
-| [notes/stage5-java-client-and-ops.md](notes/stage5-java-client-and-ops.md) | 第五阶段结构化笔记（第 13 课上下全） |
+| [notes/stage5-java-client-and-ops.md](notes/stage5-java-client-and-ops.md) | 第五阶段结构化笔记（第 13–14 课 + 铁三角架构压轴课） |
 | [exams/exam-lessons-1-to-10.md](exams/exam-lessons-1-to-10.md) | 第 1–10 课综合大测验（94.5 / 100）逐题复盘 |
 | [exams/exam-geek-bookstore-100.md](exams/exam-geek-bookstore-100.md) | 极客书城期末综合大测试（86 / 100）与 6 大线上实操坑复盘 |
-| [transcripts/session-2026-12-07-lessons-9-to-13.md](transcripts/session-2026-12-07-lessons-9-to-13.md) | 远程续课主对话（第 9 课重学 → 第 13 课下）问答流水存档 |
+| [transcripts/session-2026-12-07-lessons-9-to-13.md](transcripts/session-2026-12-07-lessons-9-to-13.md) | 远程续课主对话问答流水存档 |
 | [transcripts/session-2026-12-12-practice-mustache-and-final-exam.md](transcripts/session-2026-12-12-practice-mustache-and-final-exam.md) | 另一对话完整实录（两轮实战练习、Mustache 模板精讲与极客书城 100 分大测） |

@@ -1,0 +1,44 @@
+server:
+  port: 8090
+
+spring:
+  application:
+    name: mysql-es-sync-lab
+  profiles:
+    active: local
+  datasource:
+    url: jdbc:mysql://${MYSQL_HOST:127.0.0.1}:3306/es_sync_lab?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false
+    username: ${MYSQL_USER:root}
+    password: ${MYSQL_PASSWORD:change_me}
+  data:
+    redis:
+      host: ${VALKEY_HOST:127.0.0.1}
+      port: ${VALKEY_PORT:6379}
+      password: ${VALKEY_PASSWORD:change_me}
+
+app:
+  es:
+    host: ${ES_HOST:https://127.0.0.1:9200}
+    username: ${ES_USERNAME:elastic}
+    password: ${ES_PASSWORD:change_me}
+    # 推荐配置 http_ca.crt 路径或 SHA-256 指纹；仅本地实验可设 insecure-skip-verify: true
+    ca-cert-path: ${ES_CA_CERT_PATH:}
+    ca-fingerprint: ${ES_CA_FINGERPRINT:}
+    insecure-skip-verify: ${ES_INSECURE_SKIP_VERIFY:false}
+    product-alias: mall_product
+  rocketmq:
+    enabled: ${RMQ_ENABLED:true}
+    endpoints: ${RMQ_ENDPOINTS:127.0.0.1:8081}
+    topic: ${RMQ_TOPIC:product_es_sync_topic}
+    consumer-group: ${RMQ_CONSUMER_GROUP:product_es_sync_group}
+    # 若 RocketMQ Topic 创建为 FIFO 类型可改为 true，按 productId 严格保序
+    fifo-enabled: ${RMQ_FIFO_ENABLED:false}
+  outbox:
+    poll-interval-ms: 1000
+    batch-size: 100
+    max-retries: 5
+
+logging:
+  level:
+    com.eslab.sync: INFO
+    org.apache.rocketmq: WARN

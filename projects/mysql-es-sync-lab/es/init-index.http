@@ -1,0 +1,37 @@
+### 1. 创建商品搜索索引 mall_product_v1（低频静态搜索字段）
+PUT /mall_product_v1
+{
+  "settings": {
+    "number_of_shards": 1,
+    "number_of_replicas": 0
+  },
+  "mappings": {
+    "dynamic": "strict",
+    "properties": {
+      "id":          { "type": "long" },
+      "title":       { "type": "text", "analyzer": "ik_max_word", "search_analyzer": "ik_smart" },
+      "brand":       { "type": "keyword" },
+      "category":    { "type": "keyword" },
+      "price":       { "type": "scaled_float", "scaling_factor": 100 },
+      "sales":       { "type": "integer" },
+      "status":      { "type": "keyword" },
+      "version":     { "type": "long" },
+      "update_time": { "type": "date", "format": "yyyy-MM-dd HH:mm:ss.SSS||yyyy-MM-dd HH:mm:ss||epoch_millis" }
+    }
+  }
+}
+
+### 2. 绑定别名 mall_product（Java 代码永远只读写别名，方便零停机迁移）
+POST /_aliases
+{
+  "actions": [
+    { "add": { "index": "mall_product_v1", "alias": "mall_product" } }
+  ]
+}
+
+### 3. 验收索引与别名
+GET /_cat/aliases/mall_product?v
+GET /mall_product/_search
+{
+  "sort": [{ "id": "asc" }]
+}

@@ -139,4 +139,59 @@ GET /route_demo/_search_shards?routing=merchant_1001
 
 ---
 
-## 第 14 课：Snapshot 快照、Red/Yellow 排障、慢查询诊断与 Docker 容器化迁移（待学习 ⬅️）
+## 第 14 课：生产运维排障、慢查询诊断、Snapshot 容灾与 Docker 容器化
+
+### 一、Red / Yellow 急救与磁盘 95% 只读解锁
+1. **10 秒排障两步**：
+   - `GET /_cat/shards?v&h=index,shard,prirep,state,docs,store,unassigned.reason`（`?v` 显示表头，`&h=` 选列，`?help` 看所有支持列；重点盯 `UNASSIGNED` 分片与各分片 `docs`/`store` 是否倾斜）；
+   - **`GET /_cluster/allocation/explain`**（运维第一神器，直接说明分片未分配的根本原因）。
+2. **磁盘飙至 95% 锁只读（`429 read_only_allow_delete`）急救**：
+   - 先删过期索引/旧日志或扩容把磁盘压到 **85% 以下**；
+   - 兜底手动解锁：`PUT /_all/_settings { "index.blocks.read_only_allow_delete": null }`。
+
+### 二、慢查询与 CPU 飙高诊断三板斧
+1. **Slow Log 慢日志**（动态热开，分 `query` 与 `fetch` 两阶段阈值）：
+   ```json
+   PUT /shop_products/_settings
+   {
+     "index.search.slowlog.threshold.query.warn": "1s",
+     "index.search.slowlog.threshold.fetch.warn": "500ms"
+   }
+   ```
+2. **`"profile": true`**（等价 MySQL `EXPLAIN ANALYZE`，仅限单条排障）：
+   - 重点看 `profile.shards[]`（分片耗时是否均衡）、`searches[].query[]`（`time_in_nanos / 1e6` 换算毫秒，Lucene `rewrite` 优化剪枝、`next_doc`/`advance` 遍历次数）、`collector`（Top K 堆耗时）、`fetch`（回捞 `_source` 耗时）与 `aggregations`；可在 Kibana **Dev Tools → Search Profiler** 可视化查看。
+3. **`GET /_nodes/hot_threads`**（等价 `jstack` 抓最吃 CPU 线程栈；默认 `ignoreIdleThreads=true`，无负载时冒号下为空属最健康状态；顶部 `{cdfhilmrstw}` 为节点角色缩写）。
+4. **4 大 OOM / 性能杀手**：`from + size` 深分页、前导通配符 `wildcard: "*abc*"` / `regexp`、高基数 `terms` 大桶 / 强开 `fielddata: true`、超大 `_source`（MB 级文本/Base64）。
+
+### 三、Snapshot 在线增量快照备份与恢复
+- 严禁直接 `cp` 运行中的 `data/` 目录；使用 Snapshot API（利用 Lucene Segment 不可变性自动增量备份）。
+- 流程：`elasticsearch.yml` 配 `path.repo`（或装 `repository-oss`/`repository-s3` 插件）→ `PUT /_snapshot/<repo>` → 异步 `PUT /_snapshot/<repo>/<snap>?wait_for_completion=false`（生产用 **SLM** `PUT /_slm/policy/...` 定时自动备份与过期清理）→ `_status` 查进度。
+- **最安全恢复姿势**：用 `rename_pattern` + `rename_replacement` **改名恢复到新索引** → 验收无误后通过 **Alias 原子切流量**（不覆盖线上运行索引）。
+
+### 四、Docker / Docker Compose 容器化 4 坑
+1. 宿主机仍须配置 `vm.max_map_count >= 262144`；
+2. 挂载 `/usr/share/elasticsearch/data` 持久化，宿主机目录权限 `chown -R 1000:1000`；
+3. IK 插件通过 2 行 `Dockerfile`（`bin/elasticsearch-plugin install --batch ...`）打包进自定义镜像，勿在运行中容器手动装；
+4. `discovery.type=single-node` 仅限单机开发测试，生产多节点必须配集群发现与 TLS 证书卷。
+
+---
+
+## 架构压轴课：Java 铁三角（MySQL + Redis/Valkey + ES）边界、同步与高可用
+
+1. **铁三角黄金定位**：
+   - **MySQL** = 唯一真相源（强事务/账本/核心持久化）；
+   - **Redis / Valkey** = 高并发抗压盾牌（缓存/分布式锁/高频实时库存与秒杀价）；
+   - **ES 9.x** = 多维检索、向量与分析辅助读库（绝不当唯一主库、绝不每秒狂刷高频变动字段）。
+2. **放射状单向同步铁律**（一切从 MySQL 出发，禁止 `Redis ↔ ES` 互同步）：
+   - **MySQL → Redis**：Cache-Aside（先改 MySQL，事务提交后再删缓存 + 随机 TTL 防雪崩；进阶可用 Canal 异步删缓存）。
+   - **MySQL → ES**：
+     - 方案 A（轻量强可靠）：**本地消息表（Outbox，同事务提交防丢）+ RocketMQ 5.x → 消费者回查 MySQL 写 ES**；
+     - 方案 B（大厂零侵入）：**MySQL Binlog → Canal → MQ → 消费者拼宽表写 ES**；
+     - **并发乱序防覆盖**：MQ 按主键分区保序 + ES 写入 **`version + version_type=external`**（迟到旧版本触发 `409` 自动安全跳过）；
+     - **全量 + 增量无缝衔接**：先开增量消费，再跑主键游标分页 `_bulk`（同样带 `external` 版本防老快照盖新数据）；
+     - **兜底对账**：定时任务按 `update_time` 扫近 24h 与 ES `mget` 核对 `version`，自动补刷差异。
+   - **ES + Redis 动静分离拼装**：ES 存低频静态搜索字段，Valkey 存高频实时库存/秒杀价；列表搜索由 ES 搜出当页 ID 后，Java 调 Valkey **1 次 `MGET`** 拼装返回。
+3. **ES 集群高可用进阶**：专职 Master（3 台奇数防脑裂，Raft 法定人数 `N/2 + 1`）/ Data / Coordinating 角色拆分 + ILM 冷热温数据分层（Hot SSD → Warm HDD + `forcemerge` → Cold/Delete）。
+
+> 💻 **完整可运行 Spring Boot 4 + Java 21 实战工程**：见 [projects/mysql-es-sync-lab](../../projects/mysql-es-sync-lab/README.md)（已实现 Outbox + RocketMQ 5.5.1 + ES 9.5.7 External 乐观锁 + Valkey `MGET` 动静拼装 + 全量游标同步 + 24h 对账补偿）。
+
