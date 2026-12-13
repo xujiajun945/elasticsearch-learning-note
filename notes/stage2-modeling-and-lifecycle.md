@@ -40,6 +40,7 @@
    - ① 创建新物理索引（新 Mapping / 新分片数）；
    - ② 异步迁移：`POST /_reindex?wait_for_completion=false`（通过 `GET /_tasks/{task_id}` 查进度）；
    - ③ 原子切换：在**同一个 `POST /_aliases` 请求里**原子执行 `remove` 旧索引 + `add` 新索引。
+   - ⚠️ **高危排错铁律（实战踩坑实录）**：**`_reindex` 只复制文档数据（`_source`），绝不会复制源索引的 `settings` 和 `mappings`！** 如果没先手动 `PUT` 建好目标索引就直接 `_reindex`，ES 会自动建出全默认动态映射的空壳索引，导致 `dense_vector` 变成普通 `float`（随后 `knn` 报 `[knn] queries are only supported on [dense_vector] fields`）、`nested` 和自定义分词器全部丢失！迁移前务必先 `PUT` 建索引确认 `acknowledged: true`，迁完用 `GET /新索引/_mapping` + `GET /_cat/indices/前缀*?v&h=index,docs.count,store.size` 验收后再切别名。
 2. **Index Template**：
    - `PUT /_index_template/{name}`（支持 `index_patterns`、`priority`、`GET /_cat/templates/前缀*?v` 查看）。
 3. **Data Stream & Data Stream Lifecycle（ES 9.x 亮点）**：

@@ -1,6 +1,6 @@
 # Elasticsearch 9.5.7 实战学习笔记
 
-> Java 后端工程师从零系统掌握现代 **Elasticsearch 9.5.7**（结合 Linux 生产运维、ES|QL、向量检索 BBQ/DiskBBQ、混合检索 RRF 与官方 Java 客户端实战）。
+> Java 后端工程师从零系统掌握现代 **Elasticsearch 9.5.7**（结合 Linux 生产运维、ES|QL、向量检索 BBQ/DiskBBQ、混合检索 RRF、Search Template/Mustache 与官方 Java 客户端实战）。
 
 ## 实验环境
 
@@ -20,20 +20,24 @@
 - **第二阶段：数据建模、分词与生命周期**（[笔记](notes/stage2-modeling-and-lifecycle.md)）
   - [x] 第 4 课：Mapping 映射设计与常见踩坑（`text`/`keyword`、`nested`、`scaled_float` 等）
   - [x] 第 5 课：Analyzer 分词器原理、IK 中文分词与 `_synonyms` 热更新实战
-  - [x] 第 6 课：Alias 别名零停机迁移、`Index Template`、`Data Stream` 与现代生命周期管理
+  - [x] 第 6 课：Alias 别名零停机迁移、`Index Template`、`Data Stream` 与现代生命周期管理（含 `_reindex` 丢 mapping 排坑）
   - [x] **期中复盘与大测验（第 1–6 课）**：成绩 **56.5 / 60（约 94 分）**
 - **第三阶段：经典检索与聚合分析**（[笔记](notes/stage3-search-and-aggregations.md)）
-  - [x] 第 7 课：Query DSL 核心检索（`bool`/`must`/`filter`）与深分页正解（`search_after` + `PIT`）
-  - [x] 第 8 课：相关性算分 BM25、`function_score` 加权、`highlight` 高亮与自动补全选型
-  - [x] 第 9 课：Aggregations 多维聚合分析（`stats`/`terms`/`date_histogram` 与架构选型边界）
+  - [x] 第 7 课：Query DSL 核心检索、`nested` + `inner_hits` 与深分页正解（`PIT` + `search_after`）
+  - [x] 第 8 课：`multi_match`、`function_score` + `field_value_factor`（`log1p`/`log2p`）调优、`highlight` 高亮与自动补全选型
+  - [x] 第 9 课：Aggregations 多维聚合、`post_filter` + `aggs.filter` + `global` 电商筛选联动与架构选型边界
 - **第四阶段：ES 9.x 前沿核心**（[笔记](notes/stage4-es9-esql-and-vector.md)）
   - [x] 第 10 课：新一代管道查询语言 **ES|QL**（语法全景速查、`LOOKUP JOIN` 实时关联、`params` 防注入）
   - [x] **阶段综合大测验（第 1–10 课）**：成绩 **94.5 / 100**（[测验复盘](exams/exam-lessons-1-to-10.md)）
   - [x] 第 11 课：向量检索与 **BBQ（Better Binary Quantization）** / DiskBBQ、`similarity` 阈值调优
   - [x] 第 12 课：`semantic_text` 端到端语义搜索与混合检索（BM25 + 向量 + RRF）
+- **专题强化：Search Template（Mustache）、Painless 速记与综合大实战**（[专题笔记](notes/special-search-template-and-painless.md)）
+  - [x] 两轮实战强化（12 题 + 5 题）：`post_filter` 多维联动、`nested` 聚合、`PIT` 翻页、Painless 批量更新与零停机迁移
+  - [x] Search Template（`/_scripts` + Mustache 无逻辑模板 + `_render/template` 调试）与 Painless 10 分钟速记、ES SQL
+  - [x] **极客书城期末综合大测试（100 分实操）**：成绩 **86 / 100**（[测验复盘](exams/exam-geek-bookstore-100.md)）
 - **第五阶段：Java 客户端实战、分布式架构与运维**（[笔记](notes/stage5-java-client-and-ops.md)）
   - [x] 第 13 课（上）：Java 官方客户端 `co.elastic.clients:elasticsearch-java:9.5.7`（`Rest5Client`、`ObjectsEsqlAdapter` 与代码优雅拆解）
-  - [ ] **第 13 课（下）：分布式读写路由原理与分片容量规划铁律** ⬅️ **当前断点**
+  - [x] 第 13 课（下）：分布式读写路由原理（`hash(_routing) % N`、`Query Then Fetch`）与生产分片容量规划铁律（待完成随堂小测） ⬅️ **当前断点**
   - [ ] 第 14 课：Snapshot 快照备份、Red/Yellow 排障、慢查询诊断与容器化迁移（Docker）
 - **第六阶段：综合毕业实战（三选一，待解锁）**
   - [ ] 方向 A：电商多维搜索与智能推荐系统 / 方向 B：日志与安全可观测平台 / 方向 C：AI 知识库 RAG 检索引擎
@@ -44,11 +48,14 @@
 
 | 路径 | 说明 |
 | :--- | :--- |
-| [elasticsearch-9.5.7-course-notes.md](elasticsearch-9.5.7-course-notes.md) | **全量合并版学习手册（第 1–13 课上）**，包含完整笔记、排错记录与新对话续课提示词 |
+| [elasticsearch-9.5.7-course-notes.md](elasticsearch-9.5.7-course-notes.md) | **全量合并版学习手册（第 1–13 课全 + Mustache/Painless 专题）**，一键查阅与续课 |
 | [notes/stage1-basics-and-setup.md](notes/stage1-basics-and-setup.md) | 第一阶段结构化笔记（第 1–3 课） |
-| [notes/stage2-modeling-and-lifecycle.md](notes/stage2-modeling-and-lifecycle.md) | 第二阶段结构化笔记（第 4–6 课） |
-| [notes/stage3-search-and-aggregations.md](notes/stage3-search-and-aggregations.md) | 第三阶段结构化笔记（第 7–9 课） |
+| [notes/stage2-modeling-and-lifecycle.md](notes/stage2-modeling-and-lifecycle.md) | 第二阶段结构化笔记（第 4–6 课，含 `_reindex` 踩坑铁律） |
+| [notes/stage3-search-and-aggregations.md](notes/stage3-search-and-aggregations.md) | 第三阶段结构化笔记（第 7–9 课 + `nested`/`PIT`/`function_score`/`post_filter` 专题强化） |
 | [notes/stage4-es9-esql-and-vector.md](notes/stage4-es9-esql-and-vector.md) | 第四阶段结构化笔记（第 10–12 课 + ES|QL 全景速查） |
-| [notes/stage5-java-client-and-ops.md](notes/stage5-java-client-and-ops.md) | 第五阶段结构化笔记（第 13 课上，持续更新中） |
-| [exams/exam-lessons-1-to-10.md](exams/exam-lessons-1-to-10.md) | 第 1–10 课综合大测验完整原题、94.5 分逐题批改与最佳实践参考 |
-| [transcripts/session-2026-12-07-lessons-9-to-13.md](transcripts/session-2026-12-07-lessons-9-to-13.md) | 本次远程续课（第 9 课重学 → 第 13 课上）完整对话问答流水存档 |
+| [notes/special-search-template-and-painless.md](notes/special-search-template-and-painless.md) | 专题精讲：Search Template（Mustache 模板）、Painless 速记与 ES SQL |
+| [notes/stage5-java-client-and-ops.md](notes/stage5-java-client-and-ops.md) | 第五阶段结构化笔记（第 13 课上下全） |
+| [exams/exam-lessons-1-to-10.md](exams/exam-lessons-1-to-10.md) | 第 1–10 课综合大测验（94.5 / 100）逐题复盘 |
+| [exams/exam-geek-bookstore-100.md](exams/exam-geek-bookstore-100.md) | 极客书城期末综合大测试（86 / 100）与 6 大线上实操坑复盘 |
+| [transcripts/session-2026-12-07-lessons-9-to-13.md](transcripts/session-2026-12-07-lessons-9-to-13.md) | 远程续课主对话（第 9 课重学 → 第 13 课下）问答流水存档 |
+| [transcripts/session-2026-12-12-practice-mustache-and-final-exam.md](transcripts/session-2026-12-12-practice-mustache-and-final-exam.md) | 另一对话完整实录（两轮实战练习、Mustache 模板精讲与极客书城 100 分大测） |

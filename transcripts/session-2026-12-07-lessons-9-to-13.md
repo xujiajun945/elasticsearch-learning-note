@@ -133,6 +133,18 @@
 
 ---
 
-## 七、知识库归档
+## 七、第 13 课（下）：分布式读写路由原理与分片容量规划铁律
 
-- **学员**：创建 Remote Project 并绑定 GitHub 仓库 `xujiajun945/elasticsearch-learning-note`，要求合并原笔记与本次对话新内容，形成“全量手册 + 结构化目录笔记 + 测验复盘 + 完整问答流水存档”并推送至 GitHub。
+- **老师讲解**：
+  - 路由公式：`shard_num = hash(_routing) % number_of_primary_shards`（彻底解释主分片数建表后不可直接修改的原因），以及多租户自定义 `?routing=` 精准单分片加速与数据倾斜热点风险。
+  - 分布式写链路（协调节点 → 主分片 → 并行同步副本 → ACK）与读链路（`_id` 点查直达 vs 搜索 `Query Then Fetch` 两阶段）。
+  - 生产分片容量规划 4 条铁律：单分片 `10~50GB` 防过度分片；每 `1GB` Heap ≤ `20` 个分片；主分片数估算公式；副本至少 `1` + 磁盘 **85% / 90% / 95%** 三道水位线。
+  - 布置 `route_demo`（3 主 0 副）的 `_search_shards` vs `_search_shards?routing=merchant_1001` 路由实操。
+
+---
+
+## 八、知识库归档与跨对话合并
+
+- **2026-12-08**：首次将第 1–13 课（上）结构化笔记、第 1–10 课综合大测验（94.5/100）与本对话问答流水推送至 `xujiajun945/elasticsearch-learning-note`。
+- **2026-12-12**：将学员在另一对话中完成的 **两轮实战练习（12 题 + 5 题）、`post_filter`/`nested`/`PIT` 强化、Search Template（Mustache）与 Painless 专题精讲、极客书城期末综合大测试（86/100）** 以及本对话尚未提交的 **第 13 课（下）** 全部合并整理入库并推送至 GitHub。
+

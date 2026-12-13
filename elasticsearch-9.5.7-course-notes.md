@@ -1,6 +1,6 @@
-# Elasticsearch 9.5.7 实战课程学习手册 & 进度归档（第 1–13 课上）
+# Elasticsearch 9.5.7 实战课程学习手册 & 进度归档（第 1–13 课全 + 专题强化）
 
-> **文档用途**：本文件完整合并了前期（第 1–8 课）与远程续课（第 9–13 课上）的全部教学内容、Anolis 8 实操排错记录、底层原理深度问答、两次阶段测验成绩与当前学习断点，方便随时查阅与无缝续课。
+> **文档用途**：本文件完整合并了第 1–13 课全部教学内容、Anolis 8 实操排错记录、Search Template（Mustache）/ Painless 专题强化、底层原理深度问答、三次阶段测验成绩与当前学习断点，方便随时查阅与无缝续课。
 
 ---
 
@@ -28,27 +28,30 @@
 - **第二阶段：数据建模、分词与生命周期**
   - [x] 第 4 课：Mapping 映射设计与常见踩坑（`text`/`keyword`、`nested`、`scaled_float` 等）
   - [x] 第 5 课：Analyzer 分词器原理、IK 中文分词与 `_synonyms` 热更新实战
-  - [x] 第 6 课：Alias 别名零停机迁移、`Index Template`、`Data Stream` 与现代生命周期管理
+  - [x] 第 6 课：Alias 别名零停机迁移、`Index Template`、`Data Stream` 与现代生命周期管理（含 `_reindex` 丢 mapping 排坑）
   - [x] **期中复盘与大测验（第 1–6 课）**（成绩：**56.5 / 60，约 94 分**）
 - **第三阶段：经典检索与聚合分析**
-  - [x] 第 7 课：Query DSL 核心检索（`bool`/`must`/`filter`）与深分页正解（`search_after` + `PIT`）
-  - [x] 第 8 课：相关性算分 BM25、`function_score` 加权、`highlight` 高亮与自动补全选型
-  - [x] 第 9 课：Aggregations 多维聚合分析（`stats`/`terms`/`date_histogram` 与架构选型边界）
+  - [x] 第 7 课：Query DSL 核心检索、`nested` + `inner_hits` 与深分页正解（`PIT` + `search_after`）
+  - [x] 第 8 课：`multi_match`、`function_score`（`field_value_factor`/`log1p`/`log2p`）调优、`highlight` 高亮与自动补全选型
+  - [x] 第 9 课：Aggregations 多维聚合、`post_filter` + `aggs.filter` + `global` 电商筛选联动与架构选型边界
 - **第四阶段：ES 9.x 前沿核心**
   - [x] 第 10 课：新一代管道查询语言 **ES|QL**（告别套娃 JSON、`LOOKUP JOIN` 实时关联、全景语法速查）
   - [x] **阶段综合大测验（第 1–10 课）**（成绩：**94.5 / 100**）
   - [x] 第 11 课：向量检索与 **BBQ（Better Binary Quantization）** / DiskBBQ
   - [x] 第 12 课：`semantic_text` 端到端语义搜索与混合检索（BM25 + 向量 + RRF）
+- **专题强化：实战刷题、Mustache 模板与 Painless 速记**
+  - [x] 两轮实战强化（12 题 + 5 题）与 Search Template（`/_scripts` + Mustache）、Painless 10 分钟速记、ES SQL
+  - [x] **极客书城期末综合大测试（100 分实操）**（成绩：**86 / 100**）
 - **第五阶段：Java 客户端实战、分布式架构与运维**
   - [x] 第 13 课（上）：Java 官方客户端 `co.elastic.clients:elasticsearch-java:9.5.7`（`Rest5Client`、`ObjectsEsqlAdapter` 与代码拆解最佳实践）
-  - [ ] **第 13 课（下）：分布式读写路由与分片容量规划** ⬅️ **当前断点**
+  - [x] 第 13 课（下）：分布式读写路由原理与分片容量规划铁律（待完成随堂小测） ⬅️ **当前断点**
   - [ ] 第 14 课：Snapshot 快照备份、Red/Yellow 排障、慢查询诊断与容器化迁移（Docker）
 - **第六阶段：综合毕业实战（三选一，待解锁）**
   - [ ] 方向 A：电商多维搜索与智能推荐系统 / 方向 B：日志与安全可观测平台 / 方向 C：AI 知识库 RAG 检索引擎
 
 ---
 
-## 三、第 1–13 课（上）完整核心笔记与问答精华
+## 三、第 1–13 课完整核心笔记与问答精华
 
 ### 第 1 课：核心概念、底层结构与 ES 9.x 新面孔
 
@@ -140,6 +143,7 @@
 ### 第 6 课：Alias 别名、索引模板、Data Stream 与生命周期
 
 1. **Alias（别名）零停机升级**：Java 代码永远绑定别名 → 建新索引 → 异步 `POST /_reindex?wait_for_completion=false`（查 `_tasks`）→ `POST /_aliases` 同一请求**原子 `remove` 旧索引 + `add` 新索引**。
+   - ⚠️ **`_reindex` 高危排坑铁律**：**`_reindex` 只复制 `_source` 数据，绝不复制源索引的 `settings` 和 `mappings`！** 未先手动 `PUT` 建目标索引就直接 `_reindex` 会触发自动建空壳索引，把 `dense_vector` 映射成普通 `float`（随后 `knn` 报 `[knn] queries are only supported on [dense_vector] fields`），并丢失 `nested`、分词器与同义词配置。
 2. **Index Template**：`PUT /_index_template/{name}`（`index_patterns`、`priority`）。
 3. **Data Stream & Data Stream Lifecycle（9.x 亮点）**：
    - 适用**只追加时序日志**（必带 `@timestamp`，不支持普通修改更新；业务主表仍用普通索引 + Alias）。
@@ -148,44 +152,38 @@
 
 ---
 
-### 第 7 课：Query DSL 核心检索与深分页正解
+### 第 7 课：Query DSL 核心检索、`nested` 与深分页正解
 
-1. **核心实验索引**：`shop_products`（1 主分片 0 副本，含 `product_id`、`title`、`brand`、`price`、`status`、`sales`）。
+1. **核心实验索引**：`shop_products` / `product_test_v3`（别名 `test`）/ `book_v1`（别名 `book`）。
 2. **Query Context vs Filter Context**：
-   - **`bool.must`**：参与 BM25 算分，无缓存（放 `match` 全文搜）。
-   - **`bool.filter` / `must_not`**：**不算分 + Bitset 自动缓存**（精确状态 `term`/`terms`、范围 `range` 必须放这里）。
-3. **统一用 `POST /_search`**：避免 HTTP 网关/代理丢弃 `GET` Body。
+   - **`bool.must`**：参与 BM25 算分，无缓存（放 `match`/`multi_match` 全文搜）。
+   - **`bool.filter` / `must_not`**：**不算分 + Bitset 自动缓存**（精确状态 `term`/`terms`、范围 `range` 必须放这里；测自定义分词器需带索引名 `POST /book/_analyze`）。
+3. **`nested` 嵌套对象查询与聚合**：Lucene 底层把 `nested` 数组元素存为独立隐藏子文档，查询必须用 `nested` + `path`（配合 `inner_hits: {}` 返回命中的子 SKU），聚合必须先包一层 `nested: { path: "skus" }` 再做子 `terms`/`sum`。
 4. **深分页全方案对比**：
-   - `from + size`（默认上限 `10000`）：C 端仅展示前 100 页；严禁生产盲目调大 `max_result_window`（各分片各自取前 `from+size` 条汇聚协调节点排序易 OOM）。
-   - **`search_after` + `PIT`（Point In Time）**：生产全量导出/无限滚动正解。`sort` 传上页末条记录的排序字段值坐标数组；首排序字段不唯一时末尾加唯一字段（业务唯一键如 `product_id` 或 PIT 自带 `_shard_doc`，尽量少用无 Doc Values 的 `_id`）打破平局；导出期间配合 **PIT** 静止快照防插队。
+   - `from + size`（默认上限 `10000`）：C 端仅展示前 100 页；严禁盲目调大 `max_result_window`（协调节点归并易 OOM）。
+   - **`PIT` + `search_after`**：生产全量导出/无限滚动正解。`POST /idx/_pit?keep_alive=1m` 建快照 → **带 `pit` 查询时 URL 必须用 `POST /_search`（不带索引名）** → 排序末尾加唯一 tie-breaker（业务唯一键如 `book_id` 或 `_shard_doc`）防同分漏读 → 用完 `DELETE /_pit` 释放。
 
 ---
 
-### 第 8 课：相关性算分 BM25、加权与高亮
+### 第 8 课：相关性算分 BM25、`multi_match`、`function_score` 与高亮
 
-1. **BM25 三直觉**：TF 词频（**有饱和上限，天生防标题党堆词作弊**）、IDF 逆文档频率（越稀有词越值钱）、字段长度归一化（短标题含金量更高）。
-2. **`function_score` 业务加权**：不要直接用业务字段 `sort`（否则会丢弃相关性导致“耳机清洁器”排在“耳机”前面）；用 `function_score` 包住原 `query`，在 `functions` 里对销量/品牌适度加权。
-3. **`highlight` 高亮**：与 `query` 平级加上 `"highlight": { "fields": { "title": {} } }`。
-4. **自动补全选型**：业务首选 `search_as_you_type`（支持前缀和中缀）；极致微秒左前缀匹配用 `completion`（FST 驻留堆内存）。
+1. **BM25 三直觉**：TF 词频（有饱和上限，防标题党堆词）、IDF 逆文档频率、字段长度归一化。
+2. **`multi_match` 多字段加权**：用 `"fields": ["title^3", "author.text"]` 让标题权重 3 倍于作者（别拆成 `bool.must` 变严格 AND）。
+3. **`function_score` + `field_value_factor` 深度调优**：
+   - 公式：先算 $\text{func\_score} = \text{modifier}(\text{factor} \times \text{field})$，再按 `boost_mode`（`multiply`/`sum`/`replace`）与 BM25 合并。
+   - **关键参数**：`field` 必须是数值字段（如 `sales`）；`modifier` 用 `log1p` 压平百倍销量差距（若存在 0 销量且用 `multiply`，优先 **`log2p`** 防清零）；配 `factor`（如 `0.2`）、`missing` 兜底、`max_boost` 封顶防刷单；调试算分加 **`?explain=true`**。
+4. **`highlight` 高亮**与**自动补全选型**（`search_as_you_type` vs `completion`）。
 
 ---
 
-### 第 9 课：Aggregations 多维聚合分析（已重学通关）
+### 第 9 课：Aggregations 多维聚合与电商筛选联动（`post_filter`）
 
-1. **MySQL 思维映射**：
-   - **Metrics（指标聚合）**：`sum`/`avg`/`min`/`max`、`stats`（五件套）、`cardinality`（底层 HyperLogLog，近似 `COUNT(DISTINCT)`）。
-   - **Bucket（分桶聚合）**：`terms`（等价 `GROUP BY`）、`range`、`date_histogram`（时间折线图）。
-   - **递归套娃规律**：`"aggs": { "自定义别名": { "聚合类型": { 传参 }, "aggs": { 子聚合... } } }`。
-2. **生产 3 条铁律**：
-   - **省流必加 `"size": 0`**：只返回聚合结果，`hits.hits` 为空数组，省带宽与反序列化开销。
-   - **绝不能对 `text` 直接聚合**：`text` 默认不生成 **Doc Values**，强开 `fielddata` 极易 OOM；必须改用 `keyword`（如 `brand.raw`）。
-   - **`date_histogram` 必加时区与补零**：`"time_zone": "+08:00"`（否则北京时间 `00:00~08:00` 会算进前一天！），`"min_doc_count": 0` 保证空日期补零不断线，`"format": "yyyy-MM-dd"` 便于前端画 X 轴。
-   - **分布式精度提醒**：多分片 `terms` 默认取本地 Top N 汇聚，长尾可能存在轻微误差（关注 `doc_count_error_upper_bound`）。
-3. **架构选型边界（监控大盘 & 报表：ES vs MySQL vs 其他）**：
-   - **交易 & 精确财务对账** → MySQL（强一致、零误差、精准多表 JOIN）；
-   - **日志/链路监控 + 搜算一体的运营大盘** → ES（倒排 + Doc Values 列式 + 分布式并发）；
-   - **纯数值监控指标（CPU/QPS）** → Prometheus / VictoriaMetrics（更省内存硬盘）；
-   - **超大规模纯 SQL 报表（OLAP）** → ClickHouse / Apache Doris。
+1. **MySQL 思维映射**：Metrics（`stats`/`avg`/`sum`/`cardinality`）与 Bucket（`terms`/`range`/`date_histogram`）；一次请求可并列写多个顶层聚合。
+2. **生产 3 条铁律**：省流必加 `"size": 0`；`text` 无 Doc Values 不能直接分桶（改用 `keyword`）；`date_histogram` 必加 `"time_zone": "+08:00"` 与 `"min_doc_count": 0`。
+3. **电商多维筛选联动（`post_filter` + `aggs.filter` + `global`）**：
+   - 执行顺序：**`query`（过滤 `hits` + `aggs`）→ `aggs`（统计筛选栏计数，多维联动先 `filter` 再挂子 `terms`；`global` 跳出 `query` 算全站基准）→ `post_filter`（只过滤最终 `hits` 列表，不影响 `aggs`）**。
+   - ⚠️ 没有 `aggs` 时别用 `post_filter`；`post_filter` 不参与相关性打分。
+4. **监控大盘与报表架构选型边界**：交易/财务对账 → **MySQL**；日志/搜算一体运营大盘 → **ES**；纯数值监控 → **Prometheus**；百亿级 SQL BI → **ClickHouse / Doris**。
 
 ---
 
@@ -236,7 +234,20 @@
 2. **混合检索（BM25 + kNN）的两大融合方案**：
    - **核心难题**：BM25 分数无上限（`0 ~ 30+`），向量 `cosine` 分数仅在 `0 ~ 1`，裸加会淹没向量。
    - **方案 A：RRF（Reciprocal Rank Fusion，倒数排名融合）**：抛弃原始分数只看排名，$\text{RRF\_Score}(d) = \sum \frac{1}{k + \text{rank}_i(d)}$（$k=60$），无需调权重系数！ES 服务端原生 `retriever.rrf` 属 **Enterprise 付费特性**；**免费 Basic 版大厂标配解法**：Java 并发查 BM25 Top 50 + kNN Top 50，在 **Java 内存里 10 行代码自己算 RRF 融合**（可选再接开源 Reranker 精排）。
-   - **方案 B：单请求 `query + knn + boost`**（免费 Basic 版原生支持）：1 次请求按 `boost` 加权相加，适合简单落地但需手工调权重。
+   - **方案 B：单请求 `query + knn + boost`**（免费 Basic 版原生支持）：1 次请求按 `boost` 加权相加；⚠️ **线上必防坑**：顶层 `query` 和顶层 `knn` 是独立召回取并集，硬过滤条件（如 `status = "1"`）**两边都必须同步加**，否则下架商品会从漏过滤的那一路混入！
+
+---
+
+### 专题强化：Search Template（Mustache）、Painless 速记与极客书城大测（86/100）
+
+1. **Search Template & Mustache 无逻辑模板**：
+   - `PUT /_scripts/<id>`（复数）是集群级全局脚本仓库，不绑定索引；支持策略与 Java 发版解耦及 A/B 实验。
+   - 无逻辑原则：不支持 `==`/`>`/`&&`，只认真假值（`null`/`false`/`""`/`[]` 为假，**数字 `0` 为真**）。
+   - 核心语法与实测坑：`{{#x}}` 对数组是循环（需用对象包数组再判断）；`{{^x}}` 为假值分支（闭合标签永远是 `{{/x}}`）；**`{{#toJson}}` 仅对数组/对象有效，普通字符串必须手动加双引号 `"{{keyword}}"`**！
+   - 上线前必用 `POST /_render/template` 预渲染验证，正式调用务必带索引 `POST /idx/_search/template`。
+2. **Painless 脚本 10 分钟速记**：
+   - 变量一律走 `params.xxx` 防反复编译限流；改文档用 `ctx._source.xxx`（如 `_update_by_query?conflicts=proceed`）；查/排/打分用 `doc['xxx'].value`（先判空 `.size() > 0`，严禁用 `params._source`）；临时列用 `runtime_mappings` + `emit()`；聚合二次计算用 `bucket_script`。
+3. **ES SQL**：`POST /_sql?format=txt` 与翻译调试接口 `POST /_sql/translate`；显式列名，中文 `MATCH` 少开 `fuzziness=AUTO`。
 
 ---
 
@@ -250,13 +261,27 @@
 3. **破除“Lambda 套 Lambda 可读性差”的 3 招工程实践**：
    - 动态条件拆成独立的 `Query.of(...)` 变量 / `List<Query>` 拍平组装；
    - 报表/聚合/常规检索直接用 **ES|QL 文本块 + `ObjectsEsqlAdapter`**；
-   - 超复杂固定 DSL 用 `withJson(...)` 或 ES **Search Template** 模板化，避免手写 50 行嵌套 Builder。
+   - 超复杂固定 DSL 用 `withJson(...)` 或 ES **Search Template（Mustache）** 模板化，避免手写 50 行嵌套 Builder。
+
+---
+
+### 第 13 课（下）：分布式读写路由原理与分片容量规划铁律（正课已学完，待随堂小测）
+
+1. **路由公式**：`shard_num = hash(_routing) % number_of_primary_shards`（`_routing` 默认为 `_id`），直接决定主分片数建表后不可改。多租户可用自定义 `?routing=merchant_id` 精准单分片加速（避开数据倾斜热点键）。
+2. **分布式读写链路**：
+   - **写**：协调节点 → 主分片（Buffer + Translog）→ 并行同步所有活跃副本 → ACK 返回；
+   - **读**：`_id` 点查 1 跳直达主/副；条件搜索走 **Query Then Fetch** 两阶段（Phase 1 广播各分片取 Top N ID+排序值在协调节点归并，Phase 2 按 ID 回捞 `_source`）。
+3. **生产分片容量规划 4 条铁律**：
+   - 单分片黄金体积 **`10 GB ~ 50 GB`**（搜索类 `20~30 GB`，小表配 `1` 主分片，严防过度分片 Oversharding）；
+   - 单节点每 `1 GB` JVM Heap ≤ `20` 个分片（31G 堆压在 `600` 以内）；
+   - 主分片数 ≈ `预期总量 / 30 GB`，微调为 Data 节点数整数倍；
+   - 生产副本至少 `1`，总盘按 `原始 × (1 + 副本) × 1.5` 规划，死守磁盘 **85%（停分配）/ 90%（迁分片）/ 95%（锁只读 `read_only_allow_delete`）** 三道水位线。
 
 ---
 
 ## 四、续课断点提示
 
-当前已完成 **第 1–13 课（上）**，下一步无缝衔接：
-- **第 13 课（下）**：分布式读写路由原理（`hash(_routing) % number_of_shards`、协调节点 Scatter-Gather、写一致性）与生产分片容量规划铁律（单分片 10~50GB、防过度分片）；
-- **第 14 课**：Snapshot 快照备份、Red/Yellow 排障、慢查询诊断与 Docker 容器化迁移；
+当前已完成 **第 1–13 课（全）+ Mustache/Painless 专题强化**，下一步无缝衔接：
+- **第 13 课（下）随堂小测**（2 题收官第 13 课）；
+- **第 14 课**：Snapshot 快照备份、Red/Yellow 排障、慢查询诊断（Slow Log / Profile API）与 Docker 容器化迁移；
 - **第六阶段**：综合毕业实战。
